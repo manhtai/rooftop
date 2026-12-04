@@ -16,15 +16,15 @@ This is an **architectural visualisation concept**, not a construction drawing, 
 | --- | --- |
 | `scripts/build_scene.py` | The model. Its parameters (`P`, `OPTIONS`, existing-building constants) are at the top. It writes `blend/rooftop-office.blend` and `scripts/build_summary.json`. |
 | `scripts/render_views.py` | Renders every view into `renders/`. Extra arguments are name prefixes, used to render only some views. |
-| `scripts/export_web.py` | Exports the developed scheme to `web/model.glb` and `web/model.js` (the same GLB, base64-encoded in a script). |
+| `scripts/export_web.py` | Exports the developed scheme to `docs/model.glb` and `docs/model.js` (the same GLB, base64-encoded in a script). |
 | `scripts/build.sh` | Runs the steps above: `scene`, `renders`, `web` or `all`. |
-| `web/index.html` | three.js viewer (r147 UMD from jsDelivr): saved camera views, layer switches, sun shadows, compass. |
+| `docs/index.html` | three.js viewer (r147 UMD from jsDelivr): saved camera views, layer switches, sun shadows, compass. |
 | `design-notes.md` | Design record: decisions, owner confirmations, assumptions, open questions, engineer checklist. **Keep it in step with the model.** |
 | `references/` | Owner drawings: third-floor beam plan, stair-head architectural plan, terrace drainage plan. |
 | `renders/` | Output PNGs (Workbench plans and EEVEE perspectives). |
 | `blend/rooftop-office.blend` | Output. Scenes `Rooftop_Main` and `Plans_Compare`. |
-| `.github/workflows/pages.yml` | Deploys `web/` to GitHub Pages on a push to `main` that touches `web/`. |
-| `.claude/launch.json` | `web-viewer`: serves `web/` on port 8765 for preview. |
+| `docs/.nojekyll` | Tells GitHub Pages to serve `docs/` as plain files. |
+| `.claude/launch.json` | `web-viewer`: serves `docs/` on port 8765 for preview. |
 
 ## Build
 
@@ -34,10 +34,10 @@ You need Blender 5.3 (it was built and tested with 5.3.0 on macOS). Set `BLENDER
 scripts/build.sh all            # scene, then all renders (~40 s), then the web model
 scripts/build.sh scene          # model only
 scripts/build.sh renders 03 05  # only renders whose names start with 03 or 05
-scripts/build.sh web            # refresh web/model.glb + web/model.js from the current .blend
+scripts/build.sh web            # refresh docs/model.glb + docs/model.js from the current .blend
 ```
 
-After changing the model, run `all` (or `scene`, then `web`) so the renders and the web viewer don't go stale. To preview the viewer, serve `web/` (for example `python3 -m http.server 8765 --directory web`) and open http://localhost:8765. Browsers cache `index.html` hard, so add `?v=N` when re-checking.
+After changing the model, run `all` (or `scene`, then `web`) so the renders and the web viewer don't go stale. To preview the viewer, serve `docs/` (for example `python3 -m http.server 8765 --directory docs`) and open http://localhost:8765. Browsers cache `index.html` hard, so add `?v=N` when re-checking.
 
 ## Conventions
 
@@ -85,13 +85,13 @@ After changing the model, run `all` (or `scene`, then `web`) so the renders and 
 - **Blender 5.3 crashes** if you call `bpy.ops.export_scene.gltf` inside `bpy.context.temp_override(...)`, and if you toggle `exclude` on children of an already-excluded layer collection. `export_web.py` avoids both. Keep it that way.
 - glTF camera nodes come out with a `_1` suffix (`CAM_08_Office_Interior_1`). The viewer strips it.
 - In the web export, the PV material's procedural texture becomes white. The viewer recolours `PV_Cell`.
-- **claude.ai artifact hosting:** a `.glb` file isn't served, and `fetch`/XHR (including `data:` URIs) is blocked by the page's security policy. That's why the model ships as `web/model.js`, which sets `window.MODEL_GLB_B64`, and is parsed with `GLTFLoader.parse`. GitHub Pages works with the same files.
+- **claude.ai artifact hosting:** a `.glb` file isn't served, and `fetch`/XHR (including `data:` URIs) is blocked by the page's security policy. That's why the model ships as `docs/model.js`, which sets `window.MODEL_GLB_B64`, and is parsed with `GLTFLoader.parse`. GitHub Pages works with the same files.
 - `render_views.py` hides plan-only labels in EEVEE renders through name prefixes (`PlanMark_`, `Lbl_…`) and whitelists the existing-context labels that plans should show. New label objects need adding there.
 
 ## Publishing
 
-- **GitHub Pages:** push to `main`. In the repository settings, set Pages → Source to "GitHub Actions" once. The workflow publishes `web/` as is, so commit the regenerated `web/model.js` and `web/model.glb` with any model change.
-- **claude.ai artifact (optional):** "Rooftop Office 3D", slug `d3b96afb-d16b-429f-aeb2-ab6868a4d632`, shared with the owner's organization. Republish `web/index.html` and `web/model.js` with the artifact tools (`publish_files`, `shared_live: "org"`).
+- **GitHub Pages:** the site is served from the `docs/` folder of the default branch (repository settings → Pages → "Deploy from a branch", folder `/docs`). There is no build on GitHub, so commit the regenerated `docs/model.js` and `docs/model.glb` with any model change. `docs/` holds only the viewer: GitHub serves everything in it publicly.
+- **claude.ai artifact (optional):** "Rooftop Office 3D", slug `d3b96afb-d16b-429f-aeb2-ab6868a4d632`, shared with the owner's organization. Republish `docs/index.html` and `docs/model.js` with the artifact tools (`publish_files`, `shared_live: "org"`).
 
 ## Checking your work
 

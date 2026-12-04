@@ -1,4 +1,4 @@
-"""Export the developed scheme as web/model.glb for the browser viewer (labels, zones and alternatives left out)."""
+"""Export the developed scheme as docs/model.glb for the browser viewer (labels, zones and alternatives left out)."""
 import bpy, os, sys
 PROJ = sys.argv[sys.argv.index("--") + 1]
 S = bpy.data.scenes["Rooftop_Main"]
@@ -29,9 +29,9 @@ for o in S.objects:
     if o.type == 'CAMERA':
         o.data.sensor_fit = 'HORIZONTAL'
 opts = dict(use_visible=True, use_active_scene=True, export_extras=True, export_cameras=True, export_lights=False, export_apply=True, export_yup=True)
-out = os.path.join(PROJ, "web", "model.glb")
+out = os.path.join(PROJ, "docs", "model.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', **opts)
 import base64
-with open(os.path.join(PROJ, "web", "model.js"), "w") as f:   # the artifact host serves scripts, not .glb, and blocks fetch
+with open(os.path.join(PROJ, "docs", "model.js"), "w") as f:   # the artifact host serves scripts, not .glb, and blocks fetch
     f.write('window.MODEL_GLB_B64="' + base64.b64encode(open(out, "rb").read()).decode() + '";\n')
 print("EXPORTED", out, os.path.getsize(out))
