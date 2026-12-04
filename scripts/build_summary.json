@@ -1,0 +1,79 @@
+{
+ "options": {
+  "A": {
+   "key": "A",
+   "title": "Option A - Office-first",
+   "gross": 16.37,
+   "office": 12.0,
+   "batt": 1.63,
+   "batt_inner": [
+    1275,
+    1275
+   ],
+   "clear": 775,
+   "gen": false,
+   "X1": 4250,
+   "Y1": 3900
+  },
+  "B": {
+   "key": "B",
+   "title": "Option B - Balanced",
+   "gross": 17.45,
+   "office": 11.05,
+   "batt": 3.37,
+   "batt_inner": [
+    1775,
+    1900
+   ],
+   "clear": 1400,
+   "gen": false,
+   "X1": 3550,
+   "Y1": 4975
+  },
+  "C": {
+   "key": "C",
+   "title": "Option C - Technical-first (rev. keeps rear drains clear)",
+   "gross": 14.5,
+   "office": 7.87,
+   "batt": 3.96,
+   "batt_inner": [
+    2600,
+    1525
+   ],
+   "clear": 1025,
+   "gen": false,
+   "X1": 3550,
+   "Y1": 5000
+  }
+ },
+ "detail_option": "C",
+ "pv_mono": {
+  "modules": 8,
+  "kwp": 3.28,
+  "facing_bearing": 195.0,
+  "pitch": 10.0
+ },
+ "pv_flat": {
+  "modules": 4,
+  "kwp": 1.64,
+  "facing_bearing": 180.0,
+  "tilt": 10.0
+ },
+ "sun": {
+  "az": 258.0,
+  "el": 34.6,
+  "when": [
+   2026,
+   3,
+   20,
+   15,
+   30
+  ]
+ },
+ "roof": {
+  "Lr": 5382,
+  "front": 4700,
+  "rise": 935,
+  "eave_top": 3074
+ }
+}

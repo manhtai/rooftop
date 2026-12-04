@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rooftop Office 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm architect's review, technical but warm
+   IDEA: a white study model on the drafting table, with redline notes
+   PICTURE: the live 3D model itself, filling the screen
+   COLOUR and TYPE: drafting white / graphite ink, one redline accent; Schibsted Grotesk
+   LAYOUT: full-bleed model, title strip on top, view chips and layer switches docked below */
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#15191e);--panel:light-dark(rgba(255,255,255,.9),rgba(28,33,40,.9));--ink:light-dark(#1d2329,#e8ecef);--mute:light-dark(#5b6670,#9aa6b0);--line:light-dark(#d3d8dc,#2f3740);--red:light-dark(#c8102e,#ff5a6e);--chip:light-dark(#fff,#222930)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);pointer-events:auto}
+h1{font-size:20px;line-height:1.1;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.facts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px}
+.facts b{color:var(--ink);font-weight:600;white-space:nowrap}
+#compass{width:64px;height:64px;flex:none;padding:6px}
+#compass svg{width:100%;height:100%;transition:none}
+footer{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding:2px}
+.row::-webkit-scrollbar{display:none}
+button.v{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px "Schibsted Grotesk",sans-serif;cursor:pointer}
+button.v[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.v:focus-visible,label.t:focus-within{outline:2px solid var(--red);outline-offset:2px}
+.layers{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+label.t{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font-size:14px}
+label.t input{width:18px;height:18px;accent-color:var(--red)}
+.hint{color:var(--mute);font-size:13px}
+.note{color:var(--red);font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#load .card{min-width:220px;text-align:center}
+@media(max-width:600px){h1{font-size:17px}.facts{font-size:12px}#compass{width:52px;height:52px}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <div class="card">
+    <h1>Da Nang rooftop office, Option C</h1>
+    <div class="facts"><span>Office <b>7.9 m²</b></span><span>Battery room <b>3.96 m²</b></span><span>PV <b>8 × 410 Wp = 3.28 kWp</b></span><span>Roof <b>10° to 195° SSW</b></span></div>
+  </div>
+  <div class="card" id="compass" title="True North"><svg viewBox="-50 -50 100 100" aria-label="North arrow"><circle r="44" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><g id="needle"><path d="M0-40 12 6H-12Z" fill="var(--red)"/><path d="M0 40 9 6H-9Z" fill="currentColor" opacity=".55"/><text y="-22" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">N</text></g></svg></div>
+</header>
+<div id="load"><div class="card"><div id="lt">Loading model…</div></div></div>
+<footer>
+  <div class="row" id="views" role="toolbar" aria-label="Views"></div>
+  <div class="card layers">
+    <label class="t"><input type="checkbox" data-l="roof" checked> Roof &amp; PV</label>
+    <label class="t"><input type="checkbox" data-l="walls" checked> Walls</label>
+    <label class="t"><input type="checkbox" data-l="frame" checked> Steel frame</label>
+    <label class="t"><input type="checkbox" data-l="existing" checked> Existing building</label>
+    <label class="t"><input type="checkbox" id="sh" checked> Sun shadows</label>
+    <span class="hint">Drag to orbit · scroll or pinch to zoom · right-drag or two fingers to pan</span>
+    <span class="note">Concept model, not engineered</span>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const VIEWS = [
+  {id: "exterior", cam: "CAM_04_South_Exterior", label: "Exterior (SSW)"},
+  {id: "iso", cam: "CAM_05_Iso_Rooftop", label: "Whole rooftop"},
+  {id: "solar", cam: "CAM_07_Solar_Persp", label: "Solar roof"},
+  {id: "cutaway", cam: "CAM_06_Cutaway", label: "Cutaway", hide: ["roof"]},
+  {id: "office", cam: "CAM_08_Office_Interior", label: "Office inside", inside: true},
+  {id: "battery", cam: "CAM_09_Battery_Interior", label: "Battery room inside", inside: true},
+  {id: "structure", cam: "CAM_10_Structure", label: "Structure", hide: ["walls"]},
+];
+const SKIP_MAT = /^(Zone_|Label_|Dim_|Compass|Existing_Grid_Line)/;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 400);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xdde7f5, 0x7d776c, 0.6));
+const amb = new THREE.AmbientLight(0xffffff, 0.18); scene.add(amb);
+// Da Nang sun, 20 Mar 15:30: azimuth 258, elevation 35 (Blender x=E, y=N -> three x, z=-y)
+const az = 258 * Math.PI / 180, el = 35 * Math.PI / 180;
+const sunDir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+const sun = new THREE.DirectionalLight(0xfff3e0, 1.6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 80});
+scene.add(sun, sun.target);
+
+function themeBg() {
+  scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor);
+}
+themeBg();
+new MutationObserver(themeBg).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeBg);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+const layers = {roof: [], walls: [], frame: [], existing: []};
+const presets = {};
+const viewsEl = document.getElementById("views");
+viewsEl.innerHTML = VIEWS.map(v => `<button class="v" data-v="${v.id}" aria-pressed="false">${v.label}</button>`).join("");
+
+function layerOf(o) {
+  if (/^(Wall_|Window_)/.test(o.name)) return "walls";
+  for (let p = o; p; p = p.parent) if (p.userData && p.userData.layer && p.userData.layer !== "interior") return p.userData.layer;
+  return null;
+}
+function setLayer(name, on) {
+  layers[name].forEach(o => o.visible = on);
+  const cb = document.querySelector(`input[data-l="${name}"]`); if (cb) cb.checked = on;
+}
+
+let anim = null;
+function fitted(v) {
+  const p = presets[v.id], k = v.inside || camera.aspect >= 1.2 ? 1 : Math.min(2.4, 1.2 / camera.aspect);
+  return {tgt: p.tgt, fov: p.fov, pos: p.tgt.clone().add(p.pos.clone().sub(p.tgt).multiplyScalar(k))};
+}
+function goTo(id, push = true) {
+  const v = VIEWS.find(x => x.id === id) || VIEWS[0];
+  if (!presets[v.id]) return;
+  const p = fitted(v);
+  viewsEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v.id));
+  Object.keys(layers).forEach(k => setLayer(k, !(v.hide || []).includes(k)));
+  amb.intensity = v.inside ? 0.55 : 0.18;
+  controls.minDistance = v.inside ? 0.2 : 1.5;
+  const from = {pos: camera.position.clone(), tgt: controls.target.clone(), fov: camera.fov};
+  anim = {t0: performance.now(), dur: reduce ? 0 : 900, from, to: p};
+  if (push && location.hash !== "#" + v.id) history.replaceState(null, "", "#" + v.id);
+}
+viewsEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) goTo(b.dataset.v); });
+document.querySelectorAll("input[data-l]").forEach(cb => cb.addEventListener("change", () => setLayer(cb.dataset.l, cb.checked)));
+document.getElementById("sh").addEventListener("change", e => { sun.castShadow = e.target.checked; });
+addEventListener("hashchange", () => goTo(location.hash.slice(1), false));
+
+const lt = document.getElementById("lt");
+function loadModel(onLoad, onError) {
+  try {
+    const bin = atob(window.MODEL_GLB_B64), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(buf.buffer, "", onLoad, onError);
+  } catch (e) { onError(e); }
+}
+loadModel(gltf => {
+  const root = gltf.scene;
+  root.updateMatrixWorld(true);
+  const remove = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some(m => SKIP_MAT.test(m.name))) { remove.push(o); return; }
+    o.castShadow = o.receiveShadow = true;
+    mats.forEach(m => { if (/Glass/.test(m.name)) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } if (m.name === "PV_Cell") { m.color.set(0x1c2c4c); m.roughness = 0.25; m.metalness = 0.3; m.map = null; }
+      if (/Luminaire/.test(m.name)) { m.emissive = new THREE.Color(0xfff4e0); m.emissiveIntensity = 1.2; } });
+    const l = layerOf(o); if (l) layers[l].push(o);
+  });
+  remove.forEach(o => o.parent.remove(o));
+  scene.add(root);
+  const box = new THREE.Box3().setFromObject(root), centre = box.getCenter(new THREE.Vector3());
+  sun.target.position.copy(centre); sun.position.copy(centre).addScaledVector(sunDir, 40);
+  // room lights at the modelled luminaires
+  ["Luminaire_Linear_Desk", "Luminaire_Battery_Room"].forEach(n => {
+    const lum = root.getObjectByName(n); if (!lum) return;
+    const p = new THREE.Box3().setFromObject(lum).getCenter(new THREE.Vector3());
+    const pl = new THREE.PointLight(0xfff1dc, 1.4, 6, 1.6); pl.position.copy(p).add(new THREE.Vector3(0, -0.15, 0)); scene.add(pl);
+  });
+  const fwd = new THREE.Vector3();
+  VIEWS.forEach(v => {
+    let cam = null;
+    root.traverse(o => { if (!cam && o.isCamera && o.name.replace(/_\d+$/, "") === v.cam) cam = o; });
+    if (!cam) return;
+    const pos = cam.getWorldPosition(new THREE.Vector3());
+    cam.getWorldDirection(fwd);
+    const d = v.inside ? 1.2 : Math.max(3, pos.distanceTo(centre) * 0.9);
+    presets[v.id] = {pos, tgt: pos.clone().addScaledVector(fwd, d), fov: Math.min(cam.fov || 45, v.inside ? 85 : 50)};
+  });
+  document.getElementById("load").remove();
+  const start = presets[location.hash.slice(1)] ? location.hash.slice(1) : "iso";
+  const p = fitted(VIEWS.find(x => x.id === start)); camera.position.copy(p.pos); controls.target.copy(p.tgt); camera.fov = p.fov; camera.updateProjectionMatrix();
+  goTo(start, false);
+}, err => { lt.textContent = "The model could not be loaded."; console.error(err); });
+
+const needle = document.getElementById("needle");
+function ease(t) { return t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; }
+renderer.setAnimationLoop(now => {
+  if (anim) {
+    const t = anim.dur ? Math.min(1, (now - anim.t0) / anim.dur) : 1, k = ease(t);
+    camera.position.lerpVectors(anim.from.pos, anim.to.pos, k);
+    controls.target.lerpVectors(anim.from.tgt, anim.to.tgt, k);
+    camera.fov = anim.from.fov + (anim.to.fov - anim.from.fov) * k; camera.updateProjectionMatrix();
+    if (t >= 1) anim = null;
+  }
+  controls.update();
+  needle.setAttribute("transform", `rotate(${controls.getAzimuthalAngle() * 180 / Math.PI})`);
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>
