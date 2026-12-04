@@ -20,6 +20,7 @@ This is an **architectural visualisation concept**, not a construction drawing, 
 | `scripts/build.sh` | Runs the steps above: `scene`, `renders`, `web` or `all`. |
 | `docs/index.html` | three.js viewer (r147 UMD from jsDelivr): saved camera views, layer switches, sun shadows, compass. |
 | `design-notes.md` | Design record: decisions, owner confirmations, assumptions, open questions, engineer checklist. **Keep it in step with the model.** |
+| `cost-estimate-2026-11.md` | Rough cost estimate (VND, Nov 2026 price basis) for Option C. Not a quote. Update it if quantities change a lot. `cost-estimate-2026-11.vi.md` is the Vietnamese version; keep the two in step. |
 | `references/` | Owner drawings: third-floor beam plan, stair-head architectural plan, terrace drainage plan. |
 | `renders/` | Output PNGs (Workbench plans and EEVEE perspectives). |
 | `blend/rooftop-office.blend` | Output. Scenes `Rooftop_Main` and `Plans_Compare`. |
