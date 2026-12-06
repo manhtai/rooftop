@@ -68,7 +68,7 @@ OPTIONS = {
               desk_x=1800, shelf=("rear", 2000, 3000), armchair=None,
               cabinet_rear=(700, 1500),
               gen=dict(pad=(3650, 150, 4200, 1150), unit=(3675, 200, 4175, 1100), h=650),
-              condenser=("front_high", 1850, 2650)),
+              condenser=("rear", 2090, 2890)),
 }
 DETAIL_OPTION = "C"
 INCLUDE_GENERATOR = False   # generator provision removed for now; set True to restore pads/enclosures
@@ -838,6 +838,10 @@ def build_layout(key, detail):
     cd = o["condenser"]
     if cd[0] == "strip":
         box("AC_Condenser", C["off"], cd[1], Y1 + 20, 150, cd[2], Y1 + 320, 700, MATS["Furniture_White"], props={"type": "AC outdoor unit (provision)"})
+    elif cd[0] == "rear":
+        X0_ = o.get("X0", X0)
+        box("AC_Condenser", C["off"], X0_ - 300, cd[1], 1200, X0_, cd[2], 1750, MATS["Furniture_White"],
+            props={"type": "AC outdoor unit on rear-wall brackets (provision)", "note": "discharges toward the light well; floor of the drainage strip kept clear; bracket/fixing TBC"})
     else:
         box("AC_Condenser", C["off"], X1, cd[1], 2250, X1 + 300, cd[2], 2800, MATS["Furniture_White"], props={"type": "AC outdoor unit on wall brackets (provision) - keep clear of battery-room intake"})
     # labels & dims

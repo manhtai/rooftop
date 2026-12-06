@@ -206,7 +206,7 @@ The floor plans are in `03_three_options_plans_side_by_side.png` and `03a`–`03
 - **Office (7.9 m² net, 2,600 × 3,025 mm, on the Grid A side):**
   - 1,500×700 desk against the solid Grid A wall (daylight from the side), ergonomic chair, two monitors and PC.
   - Low storage cabinet under the rear window, and 350 mm-deep tall shelving on the rear wall.
-  - Split AC indoor unit on the rear wall. The outdoor unit is on brackets above the entry door, kept clear of the battery-room intake.
+  - Split AC indoor unit on the rear wall. The outdoor unit is on brackets on the outside of the rear wall (y 2,090–2,890, between the rear window and the battery room), over the roofed drainage strip, discharging toward the light well. The strip floor and drains stay clear, and the unit is away from the battery-room door louvre and exhaust (ASSUMED bracket height ~1.2–1.75 m above the floor, TBC).
   - Linear LED pendant over the desk, plus general lighting.
   - Sockets and data outlets at the desk. Conceptual routes for AC power (grey) and network cable (blue) run at high level.
   - Entry door 900 mm, at y 1,800–2,700.
