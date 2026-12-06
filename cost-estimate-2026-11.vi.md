@@ -18,7 +18,7 @@
 | Vách bao ngoài | ≈ 45 m² (GIẢ ĐỊNH chiều cao trung bình ≈ 3,0 m) | mặt bằng mô hình |
 | Kính | ≈ 2,2 m² (phía sau 1,4 m² + phía trục A 0,8 m²) | `design-notes.md` mục 5 |
 | Cửa đi | phòng làm việc 900 mm, phòng pin 1.000 mm | `design-notes.md` mục 5 |
-| Thép | 7 cột, 3 dầm chính, kèo, xà gồ, giằng, khung sàn nâng; ≈ 1,5 tấn (GIẢ ĐỊNH) | `design-notes.md` mục 7 |
+| Thép | 7 cột, 3 dầm chính, kèo, xà gồ, giằng, khung sàn nâng; ≈ 1,5 tấn (GIẢ ĐỊNH). Riêng khung mái khoảng 0,76 tấn theo kích thước thử từ bước kiểm tra sơ bộ (12/2026), chưa tính liên kết; phần còn lại dự phòng cho liên kết, bản đế và khung sàn nâng | `design-notes.md` mục 7, `analysis/frame_report.md` |
 | Điện mặt trời | 8 tấm × 410 Wp = 3,28 kWp | `build_summary.json` |
 | Pin lưu trữ | LFP 10–14 kWh, 1 tủ | `design-notes.md` mục 5 |
 
@@ -70,7 +70,7 @@
 ## Các yếu tố quyết định chi phí và biên độ
 
 - **Dung lượng và hãng pin.** Đây là yếu tố dao động lớn nhất. Lắp pin 5 kWh trước rồi bổ sung sau sẽ tiết kiệm khoảng 20–35 triệu.
-- **Khối lượng thép.** Chưa biết cho đến khi kỹ sư tính khung chịu tải trọng gió bão (TCVN 2737). Mỗi 500 kg thép tăng thêm khoảng 20–28 triệu.
+- **Khối lượng thép.** Bước kiểm tra sơ bộ (12/2026) cho kích thước thử của khung mái khoảng 0,76 tấn, nằm trong mức dự phòng 1,5 tấn, nhưng con số cuối cùng do kỹ sư quyết định khi thiết kế (gió bão theo TCVN 2737, liên kết, bu lông neo). Mỗi 500 kg thép tăng thêm khoảng 20–28 triệu. Chưa tính chi phí gia cường dầm trục 4 chịu lực nhổ từ hệ giằng, nếu kỹ sư yêu cầu.
 - **Cửa và vách chống cháy phòng pin.** Chi phí phụ thuộc vào hệ thống đã được thử nghiệm được chọn; chưa xác định cấp chống cháy.
 - **Thi công trên sân thượng.** Vận chuyển vật tư lên cao và mặt bằng chật hẹp làm đơn giá theo m² cao, khoảng 12–18 triệu/m² riêng phần nhà. Mức này gấp khoảng đôi nhà ở thông thường tại Đà Nẵng (phần thô khoảng 4,5–6,5 triệu/m²).
 

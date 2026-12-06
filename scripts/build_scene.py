@@ -27,7 +27,7 @@ P = dict(
     roof_pitch=10.0,                # mono-pitch, falls toward the rear (Grid 5)
     floor_lift=230,                 # raised floor: deck top +250 above terrace, open void below for rainwater
     eave_top=round(2950 + 230 - 600 * math.tan(math.radians(10.0))),    # top of rafters at the rear eave (x=-600); heights over the building unchanged
-    rafter_d=200, purlin_d=100, roof_panel_t=80,   # INDICATIVE only - not engineered
+    rafter_d=None, purlin_d=None, roof_panel_t=80,   # rafter/purlin depths come from scripts/steel_sizes.json
     roof_rear_x=-600, roof_front_overhang=75,    # short overhang over the 1150 light well: less typhoon uplift, still fits 4 PV rows
     roof_front_x=4700,              # roof runs on to the stair-hall parapet (None = building face + overhang)
 
@@ -38,6 +38,11 @@ P = dict(
     flat_pv_azimuth=180.0, flat_pv_tilt=10.0, flat_pv_count=4,
     flat_deck_top=3700 + 230,
 )
+
+sys.path.insert(0, os.path.join(PROJ, "scripts"))
+import steel_sections
+STEEL = steel_sections.load_sizes()   # TRIAL sizes from the screening check (scripts/steel_sizes.json)
+P["rafter_d"] = STEEL["rafter"]["h"]; P["purlin_d"] = STEEL["purlin"]["h"]
 
 # Layout options (outer faces of the building, mm). Battery room box = partition
 # centre lines (bx0, by0) to the front/B exterior walls.
@@ -888,6 +893,10 @@ roof_to_tum = roof_front > X1 + 700
 Lr = (roof_front - P["roof_rear_x"]) / math.cos(pitch)
 sf = COLS["New_Steel_Frame"]; sr = COLS["Steel_Roof_Members"]; stm = MATS["Steel_Charcoal_Coated"]
 steel_props = {"size": "INDICATIVE ONLY - member sizes by structural engineer", "coating": "corrosion-protective system (coastal)"}
+def sprops(g):
+    s = STEEL[g]
+    return {**steel_props, "size": f"{s['name']} - {s['status']}"}
+CS, G4S, MBS, RFS, PUS = STEEL["column"], STEEL["grid4_column"], STEEL["main_beam"], STEEL["rafter"], STEEL["purlin"]
 
 SLOPE = bpy.data.objects.new("Roof_Slope_Frame", None); COLS["Roof"].objects.link(SLOPE)
 SLOPE.parent = SITE; SLOPE.location = (P["roof_rear_x"] * MM, 0, P["eave_top"] * MM); SLOPE.rotation_euler = (0, -pitch, 0)
@@ -903,9 +912,10 @@ FL = P["floor_lift"]; X0d = o.get("X0", 25); pt = PARAPET["t"]
 col_pts = [(175, 700), (175, 2500), (175, 4300), (X1 - 75, 175), (X1 - 75, 4825)]   # rear columns kept off the 5A/5B drains and vents
 if roof_to_tum: col_pts += [(4250, 175), (4250, 4825)]   # over the Grid 4 beam, edge of the access strip
 for i, (x, y) in enumerate(col_pts):
-    box(f"Steel_Column_{i + 1}", sf, x - 60, y - 60, 0, x + 60, y + 60, zr(x) - P["rafter_d"], stm,
-        props={**steel_props, "base": "base plate / anchorage to existing RC - DESIGN BY ENGINEER", "over_existing": "perimeter beam (Grid 5)" if x < 300 else "slab, inside parapet line"})
-    box(f"Steel_BasePlate_{i + 1}", sf, x - 90, y - 90, 0, x + 90, y + 90, 20, stm)
+    g = "grid4_column" if i >= 5 else "column"; hc = STEEL[g]["h"] / 2; bp = hc + 30
+    box(f"Steel_Column_{i + 1}", sf, x - hc, y - hc, 0, x + hc, y + hc, zr(x) - P["rafter_d"] - MBS["h"], stm,
+        props={**sprops(g), "base": "base plate / anchorage to existing RC - DESIGN BY ENGINEER", "over_existing": "perimeter beam (Grid 5)" if x < 300 else ("Grid 4 beam" if i >= 5 else "slab, inside parapet line")})
+    box(f"Steel_BasePlate_{i + 1}", sf, x - bp, y - bp, 0, x + bp, y + bp, 20, stm)
 # raised floor: deck at +250 on joists and pedestals, open void so terrace water still reaches the rear drains
 rfc = COLS["New_Steel_Frame"]; rf_y0, rf_y1 = pt + 20, 5000 - pt - 20
 joist_ys = [rf_y0 + 40] + [y for y in range(600, int(rf_y1) - 200, 600)] + [rf_y1 - 40]
@@ -924,25 +934,33 @@ for n, d in (("Office", o["office_door"]), ("Battery", o["batt_door"])):
              props={"type": "open-grating step on legs (2 x 125 risers to +250 FFL) - keeps water path open"})
 # main beams (along Y, under rafters) at rear eave and front header
 for n, x in [("Steel_MainBeam_Rear", 175), ("Steel_MainBeam_Front_Header", X1 - 75)] + ([("Steel_MainBeam_Grid4", 4250)] if roof_to_tum else []):
-    box(n, sr, x - 60, 40, zr(x) - P["rafter_d"] - 200, x + 60, 4960, zr(x) - P["rafter_d"], stm, props=steel_props)
+    box(n, sr, x - MBS["b"] / 2, 40, zr(x) - P["rafter_d"] - MBS["h"], x + MBS["b"] / 2, 4960, zr(x) - P["rafter_d"], stm, props=sprops("main_beam"))
 # rafters (in slope frame): u along slope, y, w normal
 def sbox(name, c, u0, u1, y0, y1, w0, w1, m, props=None):
     return box(name, c, u0, y0, w0, u1, y1, w1, m, parent=SLOPE, props=props)
 for n, y in (("Steel_Rafter_A", 175), ("Steel_Rafter_Mid", 2500), ("Steel_Rafter_B", 4825)):
-    sbox(n, sr, 0, Lr, y - 50, y + 50, -P["rafter_d"], 0, stm, steel_props)
+    sbox(n, sr, 0, Lr, y - RFS["b"] / 2, y + RFS["b"] / 2, -P["rafter_d"], 0, stm, sprops("rafter"))
 pur_u = [80, Lr * 0.27, Lr * 0.52, Lr * 0.76, Lr - 80]
 for i, u in enumerate(pur_u):
-    sbox(f"Steel_Purlin_{i + 1}", sr, u - 40, u + 40, 0, 5000, 0, P["purlin_d"], stm, steel_props)
-# roof-plane bracing (X in end bays) and wall bracing (sides A/B)
-for i, (ya, yb) in enumerate(((100, 2500), (2500, 4900))):
-    for j, (ua, ub) in enumerate(((pur_u[0], pur_u[2]), (pur_u[2], pur_u[4]))):
-        if (i + j) % 2 == 0:
-            rod(f"Steel_RoofBrace_{i}{j}_a", sr, (ua, ya, -20), (ub, yb, -20), 24, m=stm, parent=SLOPE, props=steel_props)
-            rod(f"Steel_RoofBrace_{i}{j}_b", sr, (ua, yb, -20), (ub, ya, -20), 24, m=stm, parent=SLOPE, props=steel_props)
+    sbox(f"Steel_Purlin_{i + 1}", sr, u - PUS["b"] / 2, u + PUS["b"] / 2, 0, 5000, 0, P["purlin_d"], stm, sprops("purlin"))
+# roof-plane X-bracing between the supported lines (rear beam to front header), never on the cantilevers
+roof_brace_u = (u_of_x(175), u_of_x(X1 - 75))
+roof_brace_bays = ((175, 2500), (2500, 4825))
+for i, (ya, yb) in enumerate(roof_brace_bays):
+    ua, ub = roof_brace_u
+    rod(f"Steel_RoofBrace_{i + 1}_a", sr, (ua, ya, -20), (ub, yb, -20), STEEL["roof_brace"]["d"], m=stm, parent=SLOPE, props=sprops("roof_brace"))
+    rod(f"Steel_RoofBrace_{i + 1}_b", sr, (ua, yb, -20), (ub, ya, -20), STEEL["roof_brace"]["d"], m=stm, parent=SLOPE, props=sprops("roof_brace"))
 for i, (ya, yb) in enumerate(((700, 2500), (2500, 4300))):
-    zt = zr(175) - P["rafter_d"] - 250
-    rod(f"Steel_RearBrace_{i + 1}_a", sf, (175, ya, 150), (175, yb, zt), 24, m=stm, props=steel_props)
-    rod(f"Steel_RearBrace_{i + 1}_b", sf, (175, ya, zt), (175, yb, 150), 24, m=stm, props={**steel_props, "note": "longitudinal stability via moment frames / knee braces - by engineer"})
+    zt = zr(175) - P["rafter_d"] - MBS["h"] - 50
+    rod(f"Steel_RearBrace_{i + 1}_a", sf, (175, ya, 150), (175, yb, zt), STEEL["wall_brace"]["d"], m=stm, props=sprops("wall_brace"))
+    rod(f"Steel_RearBrace_{i + 1}_b", sf, (175, ya, zt), (175, yb, 150), STEEL["wall_brace"]["d"], m=stm, props=sprops("wall_brace"))
+side_bays = [((X1 - 75, y), (4250, y)) for y in (175, 4825)] if roof_to_tum else []
+for i, ((xa, y), (xb, _)) in enumerate(side_bays):
+    za, zb = zr(xa) - P["rafter_d"] - MBS["h"] - 50, zr(xb) - P["rafter_d"] - MBS["h"] - 50
+    nb = "AB"[i]
+    rod(f"Steel_SideBrace_{nb}_a", sf, (xa, y, 150), (xb, y, zb), STEEL["side_brace"]["d"], m=stm,
+        props={**sprops("side_brace"), "note": "rear-to-front stability (owner decision: side X-bracing, pinned bases) - by engineer"})
+    rod(f"Steel_SideBrace_{nb}_b", sf, (xb, y, 150), (xa, y, za), STEEL["side_brace"]["d"], m=stm, props=sprops("side_brace"))
 
 # roof panels (separate strips), on purlins
 rm_ = COLS["Roof_MonoPitch"]; w_rp0 = P["purlin_d"]; w_rp1 = w_rp0 + P["roof_panel_t"]
@@ -1243,10 +1261,62 @@ bpy.data.objects["Terrace_Bay_Highlight"].hide_render = True; bpy.data.objects["
 # --------------------------------------------------------------------------
 # summary + save
 # --------------------------------------------------------------------------
+def write_frame_geometry():
+    """Wireline of the detailed steel frame for scripts/frame_analysis.py (drawing frame, mm).
+    Concentric idealisation: every roof member lies on the rafter centre line."""
+    zc = lambda x: zr(x) - P["rafter_d"] / 2
+    x_of_u = lambda u: R + u * math.cos(pitch)
+    pt3 = lambda x, y: [round(x, 1), round(y, 1), round(zc(x), 1)]
+    beam_xs = [175, X1 - 75] + ([4250] if roof_to_tum else [])
+    rafter_ys = [175, 2500, 4825]
+    u_st = sorted(set([0.0, Lr] + [round(u, 1) for u in pur_u] + [round(u_of_x(x), 1) for x in beam_xs]))
+    members = []
+    for n, y in zip(("Rafter_A", "Rafter_Mid", "Rafter_B"), rafter_ys):
+        members.append(dict(name=n, group="rafter", pts=[pt3(x_of_u(u), y) for u in u_st]))
+    for i, u in enumerate(pur_u):
+        members.append(dict(name=f"Purlin_{i + 1}", group="purlin", pts=[pt3(x_of_u(u), y) for y in [0] + rafter_ys + [5000]]))
+    for n, x in zip(("MainBeam_Rear", "MainBeam_Front_Header", "MainBeam_Grid4"), beam_xs):
+        ys = sorted(set(rafter_ys + [cy for cx, cy in col_pts if cx == x]))
+        members.append(dict(name=n, group="main_beam", pts=[pt3(x, y) for y in ys]))
+    supports = []
+    for i, (x, y) in enumerate(col_pts):
+        g = "grid4_column" if i >= 5 else "column"
+        members.append(dict(name=f"Column_{i + 1}", group=g, pts=[[x, y, 0.0], pt3(x, y)]))
+        supports.append(dict(name=f"Column_{i + 1}", at=[x, y, 0.0],
+                             on="Grid 5 beam (D1T3)" if x < 300 else ("Grid 4 beam" if i >= 5 else "slab / A-B perimeter beam, inside parapet")))
+    xa, xb = 175, X1 - 75
+    for i, (ya, yb) in enumerate(roof_brace_bays):
+        members.append(dict(name=f"RoofBrace_{i + 1}_a", group="roof_brace", pts=[pt3(xa, ya), pt3(xb, yb)]))
+        members.append(dict(name=f"RoofBrace_{i + 1}_b", group="roof_brace", pts=[pt3(xa, yb), pt3(xb, ya)]))
+    for i, (ya, yb) in enumerate(((700, 2500), (2500, 4300))):
+        members.append(dict(name=f"RearBrace_{i + 1}_a", group="wall_brace", pts=[[175, ya, 0.0], pt3(175, yb)]))
+        members.append(dict(name=f"RearBrace_{i + 1}_b", group="wall_brace", pts=[[175, yb, 0.0], pt3(175, ya)]))
+    for i, ((xa, y), (xb, _)) in enumerate(side_bays):
+        nb = "AB"[i]
+        members.append(dict(name=f"SideBrace_{nb}_a", group="side_brace", pts=[[xa, y, 0.0], pt3(xb, y)]))
+        members.append(dict(name=f"SideBrace_{nb}_b", group="side_brace", pts=[[xb, y, 0.0], pt3(xa, y)]))
+    pv_u0 = u_c - arr_d / 2
+    geo = dict(
+        note="Generated by build_scene.py - do not edit. Wireline for the screening check; concentric idealisation.",
+        terrace_level_mm=7480, pitch_deg=P["roof_pitch"], roof_rear_x=R, roof_front_x=roof_front, Lr=round(Lr, 1),
+        eave_top=P["eave_top"], roof_y=[0, 5000], panel_overhang_u=60, roof_top_max=round(zr(roof_front) + P["purlin_d"] + P["roof_panel_t"], 1),
+        rafter_d=P["rafter_d"], purlin_u=[round(u, 1) for u in pur_u],
+        enclosed_x=[X0d, X1], walls=dict(rear_x=X0d, front_x=X1, floor_z=FL + 20, parapet_top=PARAPET["h"],
+                                          underside_rear=round(roof_underside(X0d), 1), underside_front=round(roof_underside(X1), 1)),
+        pv=dict(modules=n_pv, module_mm=[P["pv_long"], P["pv_short"]], u=[round(pv_u0, 1), round(pv_u0 + arr_d, 1)], y=[y_start, y_start + arr_w]),
+        steel={g: s["name"] for g, s in STEEL.items()},
+        members=members, supports=supports)
+    with open(os.path.join(PROJ, "scripts", "frame_geometry.json"), "w") as f:
+        json.dump(geo, f, indent=1)
+    print("FRAME GEOMETRY", len(members), "members")
+
+import json
+write_frame_geometry()
 summary = dict(options={k: {kk: (round(vv, 2) if isinstance(vv, float) else vv) for kk, vv in v.items() if kk != "eq"} for k, v in INFOS.items()},
                detail_option=DETAIL_OPTION, pv_mono=dict(modules=n_pv, kwp=pv_kwp, facing_bearing=bearing_of_local(180), pitch=P["roof_pitch"]),
                pv_flat=dict(modules=n_flat, kwp=flat_kwp, facing_bearing=P["flat_pv_azimuth"], tilt=P["flat_pv_tilt"]),
-               sun=dict(az=round(az, 1), el=round(el, 1), when=P["sun_datetime"]), roof=dict(Lr=round(Lr), front=roof_front, rise=round((roof_front - R) * math.tan(pitch)), eave_top=P["eave_top"]))
+               sun=dict(az=round(az, 1), el=round(el, 1), when=P["sun_datetime"]), roof=dict(Lr=round(Lr), front=roof_front, rise=round((roof_front - R) * math.tan(pitch)), eave_top=P["eave_top"]),
+               steel={g: f"{v['name']} ({v['status']})" for g, v in STEEL.items()})
 import json
 with open(os.path.join(PROJ, "scripts", "build_summary.json"), "w") as f: json.dump(summary, f, indent=1, default=str)
 print("SUMMARY", json.dumps(summary, default=str))

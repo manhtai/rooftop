@@ -1,0 +1,244 @@
+{
+ "note": "Screening check only - not a structural design. See analysis/frame_report.md.",
+ "date": "2026-12-06",
+ "resized": false,
+ "steel_mass_kg": 756,
+ "groups": {
+  "column": {
+   "section": "SHS 120x120x4",
+   "kg_m": 14.57,
+   "util": 0.801,
+   "member": "Column_4",
+   "combo": "ULS_uplift_th180",
+   "mode": "N+M",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": 0.813
+  },
+  "grid4_column": {
+   "section": "SHS 120x120x3",
+   "kg_m": 11.021,
+   "util": 0.897,
+   "member": "Column_7",
+   "combo": "ULS_down_th0",
+   "mode": "N+M",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": 0.617
+  },
+  "main_beam": {
+   "section": "SHS 100x100x3",
+   "kg_m": 9.137,
+   "util": 0.843,
+   "member": "MainBeam_Front_Header",
+   "combo": "ULS_uplift_th180",
+   "mode": "N+M",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": 0.228
+  },
+  "rafter": {
+   "section": "SHS 90x90x3",
+   "kg_m": 8.195,
+   "util": 0.836,
+   "member": "Rafter_Mid",
+   "combo": "ULS_uplift_th90",
+   "mode": "N+M",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": 0.269
+  },
+  "purlin": {
+   "section": "SHS 60x60x2",
+   "kg_m": 3.642,
+   "util": 0.888,
+   "member": "Purlin_4",
+   "combo": "ULS_uplift_th270",
+   "mode": "N+M",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": 0.216
+  },
+  "roof_brace": {
+   "section": "Rod M12",
+   "kg_m": 0.888,
+   "util": 0.368,
+   "member": "RoofBrace_2_a",
+   "combo": "ULS_uplift_th180",
+   "mode": "tension",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": null
+  },
+  "wall_brace": {
+   "section": "Rod M12",
+   "kg_m": 0.888,
+   "util": 0.433,
+   "member": "RearBrace_2_b",
+   "combo": "ULS_uplift_th270",
+   "mode": "tension",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": null
+  },
+  "side_brace": {
+   "section": "Rod M24",
+   "kg_m": 3.551,
+   "util": 0.899,
+   "member": "SideBrace_B_b",
+   "combo": "ULS_uplift_th180",
+   "mode": "tension",
+   "local_ok": true,
+   "ok": true,
+   "defl_ratio": null
+  }
+ },
+ "reactions_kN": {
+  "Column_1": {
+   "on": "Grid 5 beam (D1T3)",
+   "uplift_uls": [
+    17.73,
+    "ULS_uplift_th90"
+   ],
+   "compression_uls": [
+    11.69,
+    "ULS_down_th270"
+   ],
+   "shear_uls": [
+    4.24,
+    "ULS_down_th90"
+   ],
+   "uplift_char": [
+    7.29,
+    "SLS_uplift_th90"
+   ]
+  },
+  "Column_2": {
+   "on": "Grid 5 beam (D1T3)",
+   "uplift_uls": [
+    10.57,
+    "ULS_uplift_th90"
+   ],
+   "compression_uls": [
+    9.5,
+    "ULS_down_th0"
+   ],
+   "shear_uls": [
+    4.3,
+    "ULS_uplift_th270"
+   ],
+   "uplift_char": [
+    3.31,
+    "SLS_uplift_th90"
+   ]
+  },
+  "Column_3": {
+   "on": "Grid 5 beam (D1T3)",
+   "uplift_uls": [
+    17.96,
+    "ULS_uplift_th270"
+   ],
+   "compression_uls": [
+    11.4,
+    "ULS_down_th90"
+   ],
+   "shear_uls": [
+    4.24,
+    "ULS_down_th270"
+   ],
+   "uplift_char": [
+    7.55,
+    "SLS_uplift_th270"
+   ]
+  },
+  "Column_4": {
+   "on": "slab / A-B perimeter beam, inside parapet",
+   "uplift_uls": [
+    44.18,
+    "ULS_down_th0"
+   ],
+   "compression_uls": [
+    63.94,
+    "ULS_uplift_th180"
+   ],
+   "shear_uls": [
+    11.31,
+    "ULS_down_th0"
+   ],
+   "uplift_char": [
+    14.75,
+    "SLS_uplift_th0"
+   ]
+  },
+  "Column_5": {
+   "on": "slab / A-B perimeter beam, inside parapet",
+   "uplift_uls": [
+    44.52,
+    "ULS_down_th0"
+   ],
+   "compression_uls": [
+    63.67,
+    "ULS_uplift_th180"
+   ],
+   "shear_uls": [
+    11.3,
+    "ULS_down_th0"
+   ],
+   "uplift_char": [
+    15.06,
+    "SLS_uplift_th0"
+   ]
+  },
+  "Column_6": {
+   "on": "Grid 4 beam",
+   "uplift_uls": [
+    75.63,
+    "ULS_uplift_th180"
+   ],
+   "compression_uls": [
+    54.72,
+    "ULS_down_th0"
+   ],
+   "shear_uls": [
+    14.89,
+    "ULS_uplift_th180"
+   ],
+   "uplift_char": [
+    35.12,
+    "SLS_uplift_th180"
+   ]
+  },
+  "Column_7": {
+   "on": "Grid 4 beam",
+   "uplift_uls": [
+    75.61,
+    "ULS_uplift_th180"
+   ],
+   "compression_uls": [
+    54.76,
+    "ULS_down_th0"
+   ],
+   "shear_uls": [
+    14.89,
+    "ULS_uplift_th180"
+   ],
+   "uplift_char": [
+    35.1,
+    "SLS_uplift_th180"
+   ]
+  }
+ },
+ "wind": {
+  "h_m": 11.63,
+  "k_ze": 1.033,
+  "q_char_kPa": 0.935
+ },
+ "self_test": {
+  "defl_fem": 2.1028,
+  "defl_hand": 2.0852,
+  "defl_err": 0.0084,
+  "M_fem": 3998300.0,
+  "M_hand": 4000000.0,
+  "M_err": -0.0004
+ }
+}

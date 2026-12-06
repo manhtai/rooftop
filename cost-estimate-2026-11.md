@@ -18,7 +18,7 @@
 | Outside walls | ≈ 45 m² (ASSUMED average height ≈ 3.0 m) | model footprint |
 | Glazing | ≈ 2.2 m² (rear 1.4 m² + side A 0.8 m²) | `design-notes.md` section 5 |
 | Doors | office 900 mm, battery room 1,000 mm | `design-notes.md` section 5 |
-| Steel | 7 columns, 3 main beams, rafters, purlins, bracing, raised-floor frame; ≈ 1.5 t (ASSUMED) | `design-notes.md` section 7 |
+| Steel | 7 columns, 3 main beams, rafters, purlins, bracing, raised-floor frame; ≈ 1.5 t (ASSUMED). The roof frame alone is about 0.76 t at the trial sizes from the screening check (Dec 2026), before connections; the rest allows for connections, base plates and the raised-floor frame | `design-notes.md` section 7, `analysis/frame_report.md` |
 | PV | 8 × 410 Wp = 3.28 kWp | `build_summary.json` |
 | Battery | 10–14 kWh LFP, 1 cabinet | `design-notes.md` section 5 |
 
@@ -70,7 +70,7 @@
 ## What drives the cost and the range
 
 - **Battery size and brand.** This is the biggest single swing. A 5 kWh battery now, with a second added later, saves about 20–35 M.
-- **Steel tonnage.** It is unknown until the engineer sizes the frame for typhoon wind loads (TCVN 2737). Each extra 500 kg adds about 20–28 M.
+- **Steel tonnage.** The screening check (Dec 2026) gives trial roof-frame sizes of about 0.76 t, which fits inside the 1.5 t allowance, but the engineer's design (TCVN 2737 typhoon wind, connections, anchors) sets the final figure. Each extra 500 kg adds about 20–28 M. Strengthening the Grid 4 beam for the bracing uplift, if the engineer requires it, is not included.
 - **Battery-room fire door and walls.** The cost depends on the tested system chosen; no fire rating has been specified yet.
 - **Rooftop work.** Lifting materials to the terrace and working in a small space make the cost per m² high, roughly 12–18 M/m² for the building alone. That is about double a normal Da Nang house build (rough-shell work runs about 4.5–6.5 M/m²).
 

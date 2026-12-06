@@ -75,5 +75,15 @@
   "front": 4700,
   "rise": 935,
   "eave_top": 3074
+ },
+ "steel": {
+  "column": "SHS 120x120x4 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "grid4_column": "SHS 120x120x3 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "main_beam": "SHS 100x100x3 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "rafter": "SHS 90x90x3 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "purlin": "SHS 60x60x2 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "roof_brace": "Rod M12 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "wall_brace": "Rod M12 (TRIAL - sized by screening check, TBC by structural engineer)",
+  "side_brace": "Rod M24 (TRIAL - sized by screening check, TBC by structural engineer)"
  }
 }

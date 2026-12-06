@@ -23,10 +23,16 @@
 - Two new columns stand on the Grid 4 beam (x = 4,250, y = 175 and 4,825), carrying a new beam. The roof cantilevers about 450 mm past it to the stair hall.
 - PV is now **4 rows × 2 = 8 × 410 Wp = 3.28 kWp**. A 5th row doesn't fit with 300 mm edge clearance.
 
+**Decision, 06 Dec 2026: typhoon screening check and trial steel sizes.**
+- A FreeCAD/CalculiX screening check of the steel frame against TCVN 2737:2023 wind for Da Nang (all inputs ASSUMED) now runs as part of the build (`scripts/build.sh analysis`). Its resize loop wrote trial sections to `scripts/steel_sizes.json`, and the model now uses them (see section 7).
+- Owner decision: rear-to-front stability comes from **side X-bracing on sides A and B** (front columns to Grid 4 columns), with pinned column bases.
+- The roof-plane X-bracing was moved off the cantilevers into the two bays between the rear beam and the front header.
+- This is a screening check, **not** a structural verification.
+
 **Status: architectural visualisation concept only.** This is not a construction drawing, not an electrical design, and not a structural safety certification.
 
 - **Blender file:** `blend/rooftop-office.blend`. It has two scenes: `Rooftop_Main` and `Plans_Compare`.
-- **Scripts:** `scripts/build_scene.py` rebuilds the whole scene from editable parameters. `scripts/render_views.py` renders every view into `renders/`.
+- **Scripts:** `scripts/build_scene.py` rebuilds the whole scene from editable parameters. `scripts/render_views.py` renders every view into `renders/`. `scripts/frame_analysis.py` runs the steel screening check into `analysis/`.
 
 ## 1. Reconstructed existing structure (from `references/mat-bang-dam-tang-3.png`)
 
@@ -249,28 +255,49 @@ To reach about 2.3 kWp, the parameters can be changed to 4 × 575 Wp large-forma
 
 **Views:** `08a`, `08b` (mono-pitch) and `08c`, `08d` (flat alternative).
 
-## 7. Steel frame (indicative only)
+## 7. Steel frame (trial sizes from a screening check)
 
 The frame follows revised Option C. The three rear columns stay on the Grid 5 beam (D1T3) and stand free in the roofed drainage strip, at y = 700, 2,500 and 4,300, clear of the drains and the vents. The two front columns sit at the 3,550 mm building face, just inside the parapets.
 
 **What's modelled:**
-- Five columns: three on Grid 5 (over the D1T3 beam) and two at the front corners.
+- Five columns: three on Grid 5 (over the D1T3 beam) and two at the front corners. Columns stop under the main beams.
 - Two main roof beams: one at the rear eave and one front header. There is no column at the front mid-span. The rear beam cantilevers about 525 mm past the end columns to the A and B rafters.
 - Three rafters and five purlins.
-- X-bracing in the roof plane and between the rear columns. Stability in the rear-to-front direction (moment frames or knee braces) is left to the engineer.
+- Bracing (all tension-only rods):
+  - roof-plane X-bracing in two bays between the rear beam and the front header. It was moved off the cantilevers (2026-12-06), where it did no work;
+  - X-bracing between the rear columns (side-to-side stability);
+  - **side X-bracing on sides A and B between the front columns and the Grid 4 columns (rear-to-front stability, owner decision 2026-12-06)**. Column bases are taken as pinned.
 - Base plates.
 - Two columns on the Grid 4 beam and a third main beam there, carrying the roof extension to the stair hall.
 - Raised floor: joists running with the fall, edge channels, pedestals, mesh skirts and grating steps.
 
-**Typhoon resistance (Da Nang): design targets, not a verified result.** Nothing in this model has been engineered, so it cannot be said to survive a typhoon yet. A light steel roof of this size can be designed to, if the engineer sizes it to the Vietnamese wind-load standard (TCVN 2737) for the site's wind zone and exposure. The weak points of a roof like this in a typhoon, and how the concept handles them:
+**Trial member sizes** (`scripts/steel_sizes.json`, written by the screening check's resize loop and read by `build_scene.py`). They are TRIAL sizes, TBC by the structural engineer:
+
+| Group | Trial section | Screening utilisation (ULS) |
+|---|---|---|
+| Columns (rear and front) | SHS 120×120×4 | 0.80 |
+| Grid 4 columns | SHS 120×120×3 | 0.90 |
+| Main beams | SHS 100×100×3 | 0.84 |
+| Rafters | SHS 90×90×3 | 0.84 |
+| Purlins | SHS 60×60×2 | 0.89 |
+| Roof and rear X-bracing | Rod M12 | 0.37 / 0.43 |
+| Side X-bracing (A and B) | Rod M24 | 0.90 |
+
+Roof-frame steel is about 760 kg (the raised-floor frame is not included). View: `11_structural_frame.png`.
+
+**Typhoon resistance (Da Nang): screening check, not a verified result.** `scripts/frame_analysis.py` (FreeCAD 26.3 with CalculiX) loads a beam model of the frame with gravity and TCVN 2737:2023 wind for Da Nang (zone III, W0 = 125 daN/m² per QCVN 02:2022, terrain B, h ≈ 11.6 m), in 14 load combinations including minimum dead load plus full uplift from four wind directions. Every load value is ASSUMED. With the trial sizes above, every member group passes the screening criteria (strength, buckling, deflection and drift). Full results, assumptions and sources: [`analysis/frame_report.md`](analysis/frame_report.md). The handover model for the engineer is `analysis/rooftop-frame.FCStd`.
+
+This does **not** show that the roof will survive a typhoon. Connections, anchors, the existing RC, roof-sheet fixings and PV clamps are not checked (report section 8), and the inputs need an engineer's confirmation. What the screening shows:
+- Peak characteristic net uplift on the roof is about 2.0–2.9 kPa (edges and corners), against about 0.4 kPa of dead load. **Uplift governs, not weight.**
+- The side X-bracing turns the rear-to-front wind into large vertical forces at the front and Grid 4 columns: up to about 76 kN uplift (ULS) on each Grid 4 column. The anchors and the Grid 4 beam must take this (section 10). The engineer may prefer another stability system (for example portal frames or fixed bases).
+
+The weak points of a roof like this in a typhoon, and how the concept handles them:
 - **Overhangs:** wind gets under an open overhang and lifts it from below while it is also sucked from above. The rear overhang was cut from 1,150 to 600 mm for this reason. The front edge is closed against the stair-hall parapet. The side overhangs are kept to the fascia only.
 - **Roof sheet fixings:** most roof failures start at the edges and corners. Specify through-fixings or clips at closer spacing in those zones, with load-spreading washers, as the panel maker's wind tables require.
-- **Load path down to the concrete:** each purlin-to-rafter, rafter-to-beam and column-base joint must be designed for **uplift** as well as weight. The column anchors into the existing RC must be checked for pull-out.
+- **Load path down to the concrete:** each purlin-to-rafter, rafter-to-beam and column-base joint must be designed for **uplift** as well as weight. The column anchors into the existing RC must be checked for pull-out against the reactions in section 10.
 - **PV:** clamps and rails rated for the design wind, fixed into purlins (not just the sheet). Panels stay at least 300 mm from every roof edge.
-- **Bracing:** roof-plane and rear X-bracing are modelled. Stability in the rear-to-front direction is still for the engineer.
-- **Stair-hall joint:** the flashing must be fixed so it can't peel off. The roof must not hang on the parapet unless the engineer confirms the parapet can take the load.
-
-**Member sizes are placeholders.** View: `11_structural_frame.png`.
+- **Bracing:** roof-plane, rear and side X-bracing are modelled and screened. The steep side-brace bays (775 mm wide) produce the large column forces noted above.
+- **Stair-hall joint:** the flashing must be fixed so it can't peel off. The roof must not hang on the parapet unless the engineer confirms the parapet can take the load. The screening model assumes it does not bear on the parapet.
 
 ## 8. Generator
 
@@ -300,7 +327,16 @@ If a generator is added later, the Grid A end of the forecourt is the reserved s
 - The anchorage and base-plate connections to the existing reinforced concrete.
 - The roof cantilevers about 0.8 m past the rear beam over the light well (shortened from about 1.3 m), and about 450 mm past the Grid 4 beam at the stair hall. Check the rafters, uplift and deflection, and add struts if needed. Check the flashing detail at the stair-hall parapet and the bearing of the Grid 4 columns on that beam.
 - Wind uplift during Da Nang typhoons on the roof, the PV array and the canopies. This covers the roof-hook and clamp design, the bracing and the overturning of the frame.
-- Steel member sizes, bracing and connections.
+- Steel member sizes, bracing and connections. The trial sizes in section 7 come from a screening check (`analysis/frame_report.md`), not a design. Confirm or replace the wind and load assumptions, the stability system (pinned bases with side X-bracing) and every connection.
+- Column-base reactions from the screening check (kN, worst case, pinned bases), for the anchors and the existing RC:
+
+  | Base | Stands on | Uplift, ULS | Compression, ULS | Shear, ULS | Uplift, characteristic |
+  |---|---|---|---|---|---|
+  | Rear columns (3) | Grid 5 beam (D1T3) | 10.6–18.0 | 9.5–11.7 | 4.3 | 3.3–7.6 |
+  | Front columns (2) | A/B perimeter beam, inside parapet | 44.5 | 63.9 | 11.3 | 15.1 |
+  | Grid 4 columns (2) | Grid 4 beam | **75.6** | 54.8 | 14.9 | 35.1 |
+
+  The Grid 4 uplift comes from the side X-bracing. Check anchor pull-out, edge distance and the Grid 4 beam's capacity for it.
 - The column sizes, the slab thickness and the variable-depth beams (D6T3 and D9T3), confirmed against as-built information.
 - Waterproofing at every penetration: column bases, the PV cable gland and the downpipes.
 - Revised Option C bears its rear and front walls on the raised-floor frame, with pedestals on the slab. The side walls bear on the existing parapets, which sit over the A and B beams. Check the pedestal point loads, the parapet capacity and ties, and how the side walls fix to the parapet's RC edge members.

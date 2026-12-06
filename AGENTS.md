@@ -17,7 +17,13 @@ This is an **architectural visualisation concept**, not a construction drawing, 
 | `scripts/build_scene.py` | The model. Its parameters (`P`, `OPTIONS`, existing-building constants) are at the top. It writes `blend/rooftop-office.blend` and `scripts/build_summary.json`. |
 | `scripts/render_views.py` | Renders every view into `renders/`. Extra arguments are name prefixes, used to render only some views. |
 | `scripts/export_web.py` | Exports the developed scheme to `docs/model.glb` and `docs/model.js` (the same GLB, base64-encoded in a script). |
-| `scripts/build.sh` | Runs the steps above: `scene`, `renders`, `web` or `all`. |
+| `scripts/steel_sections.py` | Plain-Python steel catalogue (SHS/RHS boxes, threaded rods) and section properties. `load_sizes()` is used by both the model and the analysis. |
+| `scripts/steel_sizes.json` | **The single source of the steel member sizes**, per group (`column`, `grid4_column`, `main_beam`, `rafter`, `purlin`, `roof_brace`, `wall_brace`, `side_brace`). Written by the resize step, read by `build_scene.py`. Trial sizes, TBC. |
+| `scripts/frame_geometry.json` | Output of `build_scene.py`: the steel frame as a wireline (members, supports, roof, walls, PV extents) for the analysis, from the same variables that place the Blender members. |
+| `scripts/wind_loads.py` | TCVN 2737:2023 wind, gravity loads and the 14 load combinations. Every value carries a source and an ASSUMED status. `python3 scripts/wind_loads.py` prints the pressures. |
+| `scripts/frame_analysis.py` | Typhoon **screening check** of the steel frame, run by FreeCAD's `freecadcmd`. It writes a CalculiX deck directly, solves it, checks the members and writes `analysis/`. `FRAME_RESIZE=1` re-sizes the groups and writes `steel_sizes.json`. |
+| `analysis/` | Output: `frame_report.md` (results, base reactions, assumptions, not-checked list), `frame_results.json`, `rooftop-frame.FCStd` (handover model for the engineer), `ccx/` (solver decks). |
+| `scripts/build.sh` | Runs the steps above: `scene`, `analysis`, `resize`, `renders`, `web` or `all`. |
 | `docs/index.html` | three.js viewer (r147 UMD from jsDelivr): saved camera views, layer switches, sun shadows, compass. |
 | `design-notes.md` | Design record: decisions, owner confirmations, assumptions, open questions, engineer checklist. **Keep it in step with the model.** |
 | `grid-notes.md` | Concept plan for connecting the battery and solar to the house as backup to the grid, with grid charging. Mermaid diagrams. Not an electrical design. |
@@ -30,14 +36,18 @@ This is an **architectural visualisation concept**, not a construction drawing, 
 
 ## Build
 
-You need Blender 5.3 (it was built and tested with 5.3.0 on macOS). Set `BLENDER` if Blender isn't at `/Applications/Blender.app`.
+You need Blender 5.3 (it was built and tested with 5.3.0 on macOS). Set `BLENDER` if Blender isn't at `/Applications/Blender.app`. The analysis needs FreeCAD 26.3 (tested with its bundled CalculiX 2.23). Set `FREECAD` to the `freecadcmd` binary if FreeCAD isn't at `/Applications/FreeCAD.app`.
 
 ```bash
-scripts/build.sh all            # scene, then all renders (~40 s), then the web model
+scripts/build.sh all            # scene, frame analysis, all renders (~40 s), then the web model
 scripts/build.sh scene          # model only
+scripts/build.sh analysis       # steel screening check of the current model, into analysis/
+scripts/build.sh resize         # re-size the steel, write steel_sizes.json, then run all
 scripts/build.sh renders 03 05  # only renders whose names start with 03 or 05
 scripts/build.sh web            # refresh docs/model.glb + docs/model.js from the current .blend
 ```
+
+The analysis step fails the build if the model doesn't solve or equilibrium is off by more than 1 %. Members that fail the check do **not** fail the build: they are reported as `FAIL` in `analysis/frame_report.md`, so read it after any change to the frame, the roof or the loads.
 
 After changing the model, run `all` (or `scene`, then `web`) so the renders and the web viewer don't go stale. To preview the viewer, serve `docs/` (for example `python3 -m http.server 8765 --directory docs`) and open http://localhost:8765. Browsers cache `index.html` hard, so add `?v=N` when re-checking.
 
@@ -65,6 +75,8 @@ After changing the model, run `all` (or `scene`, then `web`) so the renders and 
   - High edge at x = 4,700, flashed into the stair-hall parapet.
   - Pitch 10°.
 - **PV:** 4 rows × 2 modules of 410 Wp = 3.28 kWp.
+- **Steel (trial, from the screening check, TBC):** columns SHS 120×120×4, Grid 4 columns SHS 120×120×3, main beams SHS 100×100×3, rafters SHS 90×90×3, purlins SHS 60×60×2, roof and rear X-bracing M12 rods, side X-bracing M24 rods. About 760 kg of roof-frame steel.
+- **Stability (owner decision, 06 Dec 2026):** pinned column bases. Rear-to-front: X-rods on sides A and B between the front columns (x = 3,475) and the Grid 4 columns (x = 4,250). Side-to-side: X-rods between the rear columns. The roof-plane X-bracing sits in the two bays between the rear beam and the front header, off the cantilevers.
 - **Steel:** five columns plus two on the Grid 4 beam. Rear columns at y = 700 / 2,500 / 4,300, clear of the drains.
 - **Owner-confirmed facts** (don't "re-open" these without new information):
   - The terrace is one surface draining to 2 floor drains, with 2 D27 overflows as backup.
@@ -77,7 +89,8 @@ After changing the model, run `all` (or `scene`, then `web`) so the renders and 
 
 ## Honesty rules (from the owner's brief)
 
-- Don't invent reinforcement, member sizes, fire ratings or ventilation requirements. Steel sizes are placeholders, and battery-room fire materials are named `*_Concept_TBC`.
+- The frame analysis is a **screening check**. Never describe it as a structural design or verification, and keep every load input's source and ASSUMED status in `wind_loads.py`.
+- Don't invent reinforcement, member sizes, fire ratings or ventilation requirements. Steel sizes are trial sizes from a screening check (change them only through `steel_sizes.json` or the resize step), and battery-room fire materials are named `*_Concept_TBC`.
 - Mark scaled or assumed dimensions as such (`TBC`, `ASSUMED`, `±50 mm`) in object properties and in the notes.
 - Report conflicts instead of hiding them. Never claim the structure is verified, for example for typhoon wind.
 - If a build step fails, say so. Don't describe a model or render that wasn't produced.
@@ -88,6 +101,15 @@ After changing the model, run `all` (or `scene`, then `web`) so the renders and 
 - glTF camera nodes come out with a `_1` suffix (`CAM_08_Office_Interior_1`). The viewer strips it.
 - In the web export, the PV material's procedural texture becomes white. The viewer recolours `PV_Cell`.
 - **claude.ai artifact hosting:** a `.glb` file isn't served, and `fetch`/XHR (including `data:` URIs) is blocked by the page's security policy. That's why the model ships as `docs/model.js`, which sets `window.MODEL_GLB_B64`, and is parsed with `GLTFLoader.parse`. GitHub Pages works with the same files.
+- **Frame analysis (`frame_analysis.py`):**
+  - FreeCAD's own FEM beam writer gave wrong deflections in 26.3 (704 mm vs 89 mm by hand on a test cantilever), so the script writes the CalculiX `.inp` itself. FreeCAD is used only for the `.FCStd` handover. The report's self-test compares a simply supported beam with the hand formula on every run.
+  - CalculiX `BOX` beam sections only work with `B32R` elements. The first BOX dimension lies along local axis 1, which the `n1` vector on the section card sets.
+  - Section forces need `*EL FILE, SECTION FORCES, OUTPUT=2D` plus `S`. They are averaged over every element at a node, so joint nodes and the midside nodes next to them are polluted: read clean interior nodes and extrapolate to the member ends.
+  - Element and node set names get truncated: keep them short (`M12`, `S3`).
+  - Loads applied on restrained DOFs don't appear in the reactions, so the script adds them to the reported reactions itself.
+  - `*EQUATION` ties between members gave unexplained hinge behaviour. Bearings are short eccentric stubs instead.
+  - Tension-only rods: a rod in compression is removed and the case re-solved, but never both diagonals of one X pair (both went slack under gravity and the frame swayed 37 mm).
+  - The resize loop only lets sizes grow after pass 3, to stop it oscillating.
 - `render_views.py` hides plan-only labels in EEVEE renders through name prefixes (`PlanMark_`, `Lbl_…`) and whitelists the existing-context labels that plans should show. New label objects need adding there.
 
 ## Publishing
@@ -99,3 +121,4 @@ After changing the model, run `all` (or `scene`, then `web`) so the renders and 
 
 - After any geometry change, look at least at `renders/03d_developed_plan_option_C.png`, `05_south_facing_exterior.png`, `06_isometric_entire_rooftop.png` and `11_structural_frame.png`. Check `scripts/build_summary.json` for areas, PV count and roof data.
 - After a web change, load the viewer and click every view button. Check the console for errors, and check a phone-width viewport (375 px).
+- After a change to the frame, the roof or the loads, read `analysis/frame_report.md`: every group should pass, equilibrium and the self-test should match, and the base reactions in `design-notes.md` section 10 must be updated if they changed.
